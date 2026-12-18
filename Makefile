@@ -1,7 +1,8 @@
-CC     ?= gcc
-CSTD   ?= c23
-CFLAGS := -std=$(CSTD) -Wall -Wextra -Wpedantic -g -Iinclude
-SAN    := -fsanitize=address,undefined
+CC       ?= gcc
+CSTD     ?= c23
+CFLAGS   := -std=$(CSTD) -Wall -Wextra -Wpedantic -g -Iinclude
+DEPFLAGS := -MMD -MP
+SAN      := -fsanitize=address,undefined
 
 RV      ?= riscv64-linux-gnu-
 RVFLAGS := -march=rv32i -mabi=ilp32
@@ -20,7 +21,8 @@ build:
 
 refs: $(patsubst tests/asm/%.s,tests/expected/%.bin,$(wildcard tests/asm/*.s))
 
-tests/expected/%.bin: tests/asm/%.s
+tests/expected/%.bin: tests/asm/%.s | build
+		@mkdir -p tests/expected
 		$(RV)as $(RVFLAGS) -o build/$*.o $<
 		$(RV)objcopy -O binary -j .text build/$*.o $@
 
@@ -31,3 +33,5 @@ clean:
 		rm -rf build rvasm
 
 .PHONY: refs tests clean
+
+-include $(OBJ:.o=.d)
