@@ -2,19 +2,18 @@
 #define RVASM_H
 
 #include <ctype.h>
+#include <stdarg.h>
 #include <stdio.h>
 #include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
 
 #include "assemble.h"
+#include "diag.h"
 #include "encode.h"
 #include "lexer.h"
-#include "instr_table.h"
+#include "instruction.h"
 #include "operands.h"
-
-#define OK  (0)
-#define ERR (-1)
 
 #define FLAG_PREFIX '-'
 #define OUT_FLAG    'o'
