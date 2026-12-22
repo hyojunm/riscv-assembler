@@ -1,21 +1,19 @@
 #ifndef INSTR_TABLE_H
 #define INSTR_TABLE_H
 
-#include <stdint.h>
-
 typedef enum format {
  FMT_R, FMT_I, FMT_SHIFT
 } format_t;
 
-typedef struct instr_def {
+typedef struct instruction {
   const char *name;
   format_t    fmt;
   uint8_t     opcode;
   uint8_t     funct3;
   uint8_t     funct7;
-} instr_def_t;
+} instruction_t;
 
-static const instr_def_t INSTRS[] = {
+static const instruction_t INSTRS[] = {
   // R-type
   {"add" , FMT_R, 0x33, 0x0, 0x00},
   {"sub" , FMT_R, 0x33, 0x0, 0x20},
@@ -30,5 +28,7 @@ static const instr_def_t INSTRS[] = {
 };
 
 #define NINSTR (sizeof(INSTRS) / sizeof(INSTRS[0]))
+
+const instruction_t *lookup(const char *);
 
 #endif
