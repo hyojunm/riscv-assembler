@@ -1,7 +1,5 @@
 #include "rvasm.h"
 
-#define LINE_BUF_SIZE (512)
-
 void free_program(program_t *prog) {
   free(prog->words);
   memset(prog, 0, sizeof(program_t));

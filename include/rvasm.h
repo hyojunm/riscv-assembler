@@ -15,6 +15,8 @@
 #include "instruction.h"
 #include "operands.h"
 
+#define LINE_BUF_SIZE (512)
+
 #define FLAG_PREFIX '-'
 #define OUT_FLAG    'o'
 #define BIN_FLAG    'b'
