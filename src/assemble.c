@@ -1,94 +1,88 @@
 #include "rvasm.h"
 
-#include <stdio.h>
-#include <string.h>
+#define LINE_BUF_SIZE (512)
 
-int assemble(char *line, int lineno, uint32_t *out, int *empty) {
-  char *c = strchr(line, '#');
+void free_program(program_t *prog) {
+  free(prog->words);
+  memset(prog, 0, sizeof(program_t));
+}
 
-  if (c) {
-    *c = '\0';
+static int push_program(program_t *prog, uint32_t word) {
+  // if already at full capacity, double the array size
+  if (prog->size == prog->cap) {
+    size_t    cap = prog->cap ? prog->cap * 2 : 64;
+    uint32_t *cpy = realloc(prog->words, cap * sizeof(uint32_t));
+
+    if (!cpy) {
+      return ERR;
+    }
+
+    prog->words = cpy;
+    prog->cap   = cap;
   }
 
-  c = strstr(line, "//");
+  prog->words[prog->size++] = word;
 
-  if (c) {
-    *c = '\0';
-  }
+  return OK;
+}
 
-  char *tok[8];
-  int   n = split_tokens(line, tok, 8);
-
-  *empty = (n == 0);
-
-  if (n == 0) {
-    return 0;
-  }
-
-  if (n < 0) {
-    fprintf(stderr, "line %d: too many operands\n", lineno);
-    return ERR;
-  }
-
-  for (char *p = tok[0]; *p; p++) {
-    *p = (char)tolower((unsigned char)*p);
-  }
-
-  const instruction_t *d = lookup(tok[0]);
+static int encode(const line_t *line, uint32_t *out) {
+  const instruction_t *d = lookup(line->mnemonic);
 
   if (!d) {
-    fprintf(stderr, "line %d: unknown instruction %s\n", lineno, tok[0]);
+    diag_error(line->lineno, "unknown instruction '%s'", line->mnemonic);
     return ERR;
   }
 
-  if (n != 4) {
-    fprintf(stderr, "line %d: '%s' expects 3 operands\n", lineno, d->name);
+  if (line->nops != 3) {
+    diag_error(line->lineno, "'%s' expects 3 operands", line->mnemonic);
     return ERR;
   }
 
-  int rd = parse_reg(tok[1]);
+  int rd;
 
-  if (rd < 0) {
-    fprintf(stderr, "line %d: bad register '%s'\n", lineno, tok[1]);
+  if (parse_reg(line->operands[0], &rd)) {
+    diag_error(line->lineno, "bad register '%s'", line->operands[0]);
     return ERR;
   }
 
-  int rs1 = parse_reg(tok[2]);
+  int rs1;
 
-  if (rs1 < 0) {
-    fprintf(stderr, "line %d: bad register '%s'\n", lineno, tok[2]);
+  if (parse_reg(line->operands[1], &rs1)) {
+    diag_error(line->lineno, "bad register '%s'", line->operands[1]);
     return ERR;
   }
 
   if (d->fmt == FMT_R) {
-    int rs2 = parse_reg(tok[3]);
+    int rs2;
 
-    if (rs2 < 0) {
-      fprintf(stderr, "line %d: bad register '%s'\n", lineno, tok[3]);
+    if (parse_reg(line->operands[2], &rs2)) {
+      diag_error(line->lineno, "bad register '%s'", line->operands[2]);
       return ERR;
     }
 
     *out = enc_r(d, rd, rs1, rs2);
+
     return OK;
   }
 
   long imm;
 
-  if (parse_imm(tok[3], &imm)) {
-    fprintf(stderr, "line %d: bad immediate '%s'\n", lineno, tok[3]);
+  if (parse_imm(line->operands[2], &imm)) {
+    diag_error(line->lineno, "bad immediate '%s'", line->operands[2]);
     return ERR;
   }
 
   if (d->fmt == FMT_SHIFT) {
     if (imm < 0 || imm > 31) {
-      fprintf(stderr, "line %d: shift amount %ld out of range [0,31]\n", lineno, imm);
+      diag_error(line->lineno, "immediate %ld out of range [0,31]", imm);
       return ERR;
     }
 
     *out = enc_i(d, rd, rs1, (uint32_t)d->funct7 << 5 | (uint32_t)imm);
   } else {
     if (imm < -2048 || imm > 2047) {
-      fprintf(stderr, "line %d: immediate %ld out of range [-2048,2047]\n", lineno, imm);
+      diag_error(line->lineno, "immediate %ld out of range [-2048,2047]", imm);
       return ERR;
     }
 
@@ -98,16 +92,38 @@ int assemble(char *line, int lineno, uint32_t *out, int *empty) {
   return OK;
 }
 
-int split_tokens(char *line, char **tok, int max) {
-  int n = 0;
+int assemble(FILE *infp, program_t *prog) {
+  char buf[LINE_BUF_SIZE];
+  int  lineno = 0;
 
-  for (char *p = strtok(line, " \t\r\n,"); p; p = strtok(NULL, " \t\r\n,")) {
-    if (n == max) {
-      return ERR;
+  while (fgets(buf, LINE_BUF_SIZE, infp)) {
+    lineno++;
+
+    line_t   line;
+    uint32_t word;
+
+    if (lex_line(buf, lineno, &line)) {
+      continue;
     }
 
-    tok[n++] = p;
+    if (line.label[0]) {
+      diag_error(lineno, "labels are not supported yet");
+      continue;
+    }
+
+    if (!line.mnemonic[0]) {
+      continue;
+    }
+
+    if (encode(&line, &word)) {
+      continue;
+    }
+
+    if (push_program(prog, word)) {
+      diag_error(lineno, "out of memory");
+      break;
+    }
   }
 
-  return n;
+  return diag_count();
 }

@@ -1,37 +1,11 @@
 #include "rvasm.h"
 
-#include <stdio.h>
-#include <stdint.h>
-#include <string.h>
-
-#define FLAG_PREFIX '-'
-#define OUT_FLAG    'o'
-#define BIN_FLAG    'b'
-#define HEX_FLAG    'h'
-
-enum outfmt {
-  OUT_BIN,
-  OUT_HEX
-};
-
-struct options {
-  const char *infile;
-  const char *outfile;
-  enum outfmt format;
-};
-
-struct program {
-  uint32_t *words;
-  size_t    size;
-  size_t    cap;
-};
-
 static void print_usage(const char *prog) {
   fprintf(stderr, "usage: %s input.s [-o output.bin] [-b|-h]\n", prog);
 }
 
-static int parse_args(int argc, char **argv, struct options *opt) {
-  memset(opt, 0, sizeof(struct options));
+static int parse_args(int argc, char **argv, options_t *opt) {
+  memset(opt, 0, sizeof(options_t));
   opt->format = OUT_HEX;
 
   if (argc < 2) {
@@ -76,7 +50,7 @@ static int parse_args(int argc, char **argv, struct options *opt) {
   return OK;
 }
 
-static int emit(const struct program *prog, const struct options *opt) {
+static int emit(const program_t *prog, const options_t *opt) {
   FILE *outfp = opt->outfile ? fopen(opt->outfile, opt->format == OUT_BIN ? "wb" : "w") : stdout;
 
   if (!outfp) {
@@ -109,7 +83,7 @@ static int emit(const struct program *prog, const struct options *opt) {
 }
 
 int main(int argc, char **argv) {
-  struct options opt;
+  options_t opt;
 
   if (parse_args(argc, argv, &opt)) {
     print_usage();
@@ -123,7 +97,7 @@ int main(int argc, char **argv) {
     return ERR;
   }
 
-  struct program prog;
+  program_t prog;
 
   int retval = assemble(infp, &prog);
   fclose(infp);
