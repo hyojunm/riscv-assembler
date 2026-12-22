@@ -1,6 +1,7 @@
 #ifndef RVASM_H
 #define RVASM_H
 
+#include <ctype.h>
 #include <stdint.h>
 
 #include "assemble.h"

@@ -9,6 +9,9 @@ typedef struct line {
   int  nops;
 } line_t;
 
+#define issep(c) ((c == ',') || (isspace((unsigned char)c)))
+
+int next_tok(const char **, char *);
 int lex_line(const char *, int, line_t *);
 
 #endif
