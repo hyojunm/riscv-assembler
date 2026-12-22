@@ -11,7 +11,7 @@ static const char *ABI[NREG] = {
   "s8"  , "s9", "s10", "s11", "t3", "t4", "t5", "t6"
 };
 
-int parse_reg(const char *);
+int parse_reg(const char *, int *);
 int parse_imm(const char *, long *);
 
 // parse_mem()

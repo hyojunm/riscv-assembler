@@ -67,7 +67,7 @@ static int emit(const program_t *prog, const options_t *opt) {
                            word >> 8,
                            word >> 16,
                            word >> 24 };
-      fwrite(bytes, 1, 4, out);
+      fwrite(bytes, 1, 4, outfp);
     }
 
     if (opt->format == OUT_HEX) {
@@ -86,14 +86,14 @@ int main(int argc, char **argv) {
   options_t opt;
 
   if (parse_args(argc, argv, &opt)) {
-    print_usage();
+    print_usage(argv[0]);
     return ERR;
   }
 
-  FILE *infp = fopen(opt->infile, "r");
+  FILE *infp = fopen(opt.infile, "r");
 
   if (!infp) {
-    perror(opt->infile);
+    perror(opt.infile);
     return ERR;
   }
 

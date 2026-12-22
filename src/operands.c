@@ -4,14 +4,15 @@
 #include <stdlib.h>
 #include <string.h>
 
-int parse_reg(const char *s) {
+int parse_reg(const char *s, int *out) {
   if (!strcmp(s, "fp")) {
     return FPREG;
   }
 
   for (int i = 0; i < NREG; i++) {
     if (!strcmp(s, ABI[i])) {
-      return i;
+      *out = i;
+      return OK;
     }
   }
 
@@ -20,7 +21,8 @@ int parse_reg(const char *s) {
     long n = strtol(s + 1, &end, 10);
 
     if (*end == '\0' && n >= 0 && n <= 31) {
-      return (int)n;
+      *out = (int)n;
+      return OK;
     }
   }
 
@@ -30,6 +32,7 @@ int parse_reg(const char *s) {
 int parse_imm(const char *s, long *out) {
   char *end;
   errno = 0;
+
   long v = strtol(s, &end, 0);
 
   if (end == s || *end != '\0' || errno) {
@@ -37,5 +40,6 @@ int parse_imm(const char *s, long *out) {
   }
 
   *out = v;
+
   return OK;
 }
