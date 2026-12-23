@@ -47,6 +47,12 @@ static int parse_args(int argc, char **argv, options_t *opt) {
   // TODO if outfile is empty, use a default file instead of stdout
   //      e.g., use output.bin or use same name as input file
 
+  // TODO handle case where both -b and -f flags are set
+  //      => choose one or raise error
+
+  // TODO what if user supplies two letter flags?
+  //      e.g., -ba => need to ensure this doesn't get mapped to binary output
+
   return OK;
 }
 
