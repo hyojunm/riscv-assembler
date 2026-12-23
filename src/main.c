@@ -12,23 +12,23 @@ static int parse_args(int argc, char **argv, options_t *opt) {
     return ERR;
   }
 
-  for (size_t i = 1; i < argc; i++) {
+  for (size_t i = 1; i < (size_t)argc; i++) {
     if (argv[i][0] != FLAG_PREFIX) {
       opt->infile = argv[i];
       continue;
     }
 
-    if ((argv[i][1] == OUT_FLAG) && (i + 1 < argc)) {
+    if ((argv[i][1] == OUT_FLAG) && (i + 1 < (size_t)argc)) {
       opt->outfile = argv[++i];
       continue;
     }
 
-    if ((argv[i][1] == BIN_FLAG) && (i + 1 < argc)) {
+    if (argv[i][1] == BIN_FLAG) {
       opt->format = OUT_BIN;
       continue;
     }
 
-    if ((argv[i][1] == HEX_FLAG) && (i + 1 < argc)) {
+    if (argv[i][1] == HEX_FLAG) {
       opt->format = OUT_HEX;
       continue;
     }
@@ -51,7 +51,8 @@ static int parse_args(int argc, char **argv, options_t *opt) {
 }
 
 static int emit(const program_t *prog, const options_t *opt) {
-  FILE *outfp = opt->outfile ? fopen(opt->outfile, opt->format == OUT_BIN ? "wb" : "w") : stdout;
+  char *mode  = opt->format == OUT_BIN ? "wb" : "w";
+  FILE *outfp = opt->outfile ? fopen(opt->outfile, mode) : stdout;
 
   if (!outfp) {
     perror(opt->outfile);

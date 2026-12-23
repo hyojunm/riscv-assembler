@@ -1,5 +1,9 @@
 #include "rvasm.h"
 
+static inline int issep(char c) {
+  return (c == ',') || isspace((unsigned char)c);
+}
+
 static int next_token(const char **p, char *buf) {
   const char *s = *p;
 
@@ -7,9 +11,8 @@ static int next_token(const char **p, char *buf) {
     s++;
   }
 
-  *p = s;
-
   if (!*s) {
+    *p = s;
     return END_OF_LINE;
   }
 
@@ -24,8 +27,9 @@ static int next_token(const char **p, char *buf) {
   }
 
   buf[n] = '\0';
+  *p = s;
 
-  return OK;
+  return GOOD_TOKEN;
 }
 
 static void strlower(char *str) {
@@ -49,10 +53,10 @@ int lex_line(const char *src, int lineno, line_t *out) {
   memcpy(buf, src, len);
   buf[len] = '\0';
 
-  char *c = strstr(buf, "//");
+  char *comment = strstr(buf, "//");
 
-  if (c) {
-    *c = '\0';
+  if (comment) {
+    *comment = '\0';
   }
 
   const char *p = buf;
