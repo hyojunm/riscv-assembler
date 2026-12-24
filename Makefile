@@ -38,7 +38,7 @@ test-v: rvasm refs
 
 tools:
 		@missing=0; \
-		for t in $(CC) $(RV)as $(RV)objcopy $(RV)objdump $(LLVM_MC) $(LLVM_OBJCOPY) xxd od; do \
+		for t in $(CC) $(RV)as $(RV)objcopy $(RV)objdump $(LLVM_MC) $(LLVM_OBJCOPY) xxd od .venv/bin/python; do \
 	    	if ! command -v $$t >/dev/null 2>&1; then \
 	        	echo "MISSING  $$t"; \
 	        	missing=1; \
@@ -54,5 +54,7 @@ clean:
 		rm -rf build rvasm tests/expected
 
 .PHONY: refs test test-v tools clean
+
+# TODO make lint?
 
 -include $(OBJ:.o=.d)
