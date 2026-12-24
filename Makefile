@@ -51,7 +51,7 @@ tools:
 		fi
 
 clean:
-		rm -rf build rvasm
+		rm -rf build rvasm tests/expected
 
 .PHONY: refs test test-v tools clean
 
