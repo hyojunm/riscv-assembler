@@ -28,13 +28,20 @@ fi
 pass=0
 fail=0
 
+if [ -t 1 ] && [ -z "${NO_COLOR:-}" ]; then
+  GREEN=$'\033[32m'; RED=$'\033[31m'; RESET=$'\033[0m'
+else
+  GREEN=''; RED=''; RESET=''
+fi
+
 good() {
   pass=$((pass + 1))
+  printf '%sPASS [%-4s] %s%s\n' "$GREEN" "$1" "$2" "$RESET"
 }
 
 bad() {
   fail=$((fail + 1))
-  echo "FAIL [$1] $2"
+  printf '%sFAIL [%-4s] %s%s\n' "$RED" "$1" "$2" "$RESET"
 }
 
 show_hex_diff() {
@@ -55,7 +62,7 @@ for s in tests/asm/*.s; do
 
   if "$RVASM" "$s" -b -o "$OUT/$name.bin" 2>"$OUT/$name.bin.err"; then
     if cmp -s "$OUT/$name.bin" "$ref"; then
-      good
+      good bin "$name"
     else
       bad bin "$name: bytes differ from GNU as"
       show_hex_diff "$ref" "$OUT/$name.bin"
@@ -68,7 +75,7 @@ for s in tests/asm/*.s; do
 
   if "$RVASM" "$s" -h -o "$OUT/$name.hex" 2>"$OUT/$name.hex.err"; then
     if diff -q <(normalize_hex "$OUT/$name.hex") "$OUT/$name.hex.exp" >/dev/null; then
-      good
+      good hex "$name"
     else
       bad hex "$name: hex output differs"
       [ "${VERBOSE:-0}" = 1 ] && diff <(normalize_hex "$OUT/$name.hex") "$OUT/$name.hex.exp" | head -n 10
@@ -81,7 +88,7 @@ for s in tests/asm/*.s; do
     if "$LLVM_MC" -triple=riscv32 -filetype=obj -o "$OUT/$name.llvm.o" "$s" 2>"$OUT/$name.llvm.err" &&
        "$LLVM_OBJCOPY" -O binary --only-section=.text "$OUT/$name.llvm.o" "$OUT/$name.llvm.bin"; then
       if cmp -s "$OUT/$name.llvm.bin" "$ref"; then
-        good
+        good llvm "$name"
       else
         bad llvm "$name: llvm-mc and GNU as disagree (check your test input)"
       fi
@@ -101,9 +108,16 @@ for s in tests/bad/*.s; do
   elif grep -qi "sanitizer" "$OUT/bad_$name.err"; then
     bad bad "$name: sanitizer report instead of a clean error"
   else
-    good
+    good bad "$name"
   fi
 done
 
-echo "passed=$pass failed=$fail"
+if [ "$fail" -eq 0 ]; then
+  c=$GREEN
+else
+  c=$RED
+fi
+
+echo
+printf '%sPASS=%d, FAIL=%d%s\n' "$c" "$pass" "$fail" "$RESET"
 [ "$fail" -eq 0 ]
