@@ -4,8 +4,12 @@ CFLAGS   := -std=$(CSTD) -Wall -Wextra -Wpedantic -g -Iinclude
 DEPFLAGS := -MMD -MP
 SAN      := -fsanitize=address,undefined
 
-RV      ?= riscv64-linux-gnu-
-RVFLAGS := -march=rv32i -mabi=ilp32
+RV           ?= riscv64-linux-gnu-
+RVFLAGS      := -march=rv32i -mabi=ilp32
+LLVM_MC      ?= llvm-mc
+LLVM_OBJCOPY ?= llvm-objcopy
+
+export RV LLVM_MC LLVM_OBJCOPY
 
 SRC := $(wildcard src/*.c)
 OBJ := $(SRC:src/%.c=build/%.o)
@@ -29,9 +33,26 @@ tests/expected/%.bin: tests/asm/%.s | build
 test: rvasm refs
 		./tests/run_tests.sh
 
+test-v: rvasm refs
+		VERBOSE=1 ./tests/run_tests.sh
+
+tools:
+		@missing=0; \
+		for t in $(CC) $(RV)as $(RV)objcopy $(RV)objdump $(LLVM_MC) $(LLVM_OBJCOPY) xxd od; do \
+	    	if ! command -v $$t >/dev/null 2>&1; then \
+	        	echo "MISSING  $$t"; \
+	        	missing=1; \
+	    	fi; \
+		done; \
+		if [ $$missing -eq 0 ]; then \
+	  		echo "All required tools are installed."; \
+		else \
+	    	exit 1; \
+		fi
+
 clean:
 		rm -rf build rvasm
 
-.PHONY: refs tests clean
+.PHONY: refs test test-v tools clean
 
 -include $(OBJ:.o=.d)
