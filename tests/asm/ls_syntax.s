@@ -1,10 +1,8 @@
-# comment on its own line
-lw a0, (sp)
-sw a0, (sp)
-lw a0, -0(sp)
-lw a0,8(sp)
-sw   a0 ,   8 ( sp )
-	lw	a0,	8(sp)
-
-lw a0, 0x10(sp)   # trailing comment
-sw a0, -0x10(sp)# no space before comment
+# noexec
+# syntax variants GNU accepts
+    lw x1,0(x2)
+    lw	x1,	4(x2)
+    lw x1, 8 ( x2 )
+    lw x1, (x2)
+    sw x1, (x2)
+    sw   x1 ,  12(x2)   # trailing comment

@@ -130,7 +130,7 @@ static int stype(const line_t *line, const instruction_t *d, uint32_t *out) {
   }
 
   if (d->fmt == FMT_LOAD) {
-    *out = enc_i(d, rs1, rs2, (uint32_t)imm);
+    *out = enc_i(d, rs2, rs1, (uint32_t)imm);
   }
 
   return OK;

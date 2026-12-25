@@ -14,7 +14,7 @@ int parse_reg(const char *s, int *out) {
   }
 
   for (int i = 0; i < NREG; i++) {
-    if (!strcmp(s, ABI[i])) {
+    if (!strncmp(s, ABI[i], strlen(ABI[i]))) {
       *out = i;
       return OK;
     }
@@ -68,6 +68,16 @@ int parse_mem(const char *s, long *imm, int *reg) {
     return ERR;
   }
 
+  int  nlen = strlen(name);
+  char *buf = malloc(nlen);
+
+  strncpy(buf, name, nlen - 1);
+  buf[nlen - 1] = '\0';
+
   // TODO Does `sw a0, 8(a1oof)` fail?
-  return parse_reg(name, reg);
+  int retval = parse_reg((const char *)buf, reg);
+
+  free(buf);
+  
+  return retval;
 }

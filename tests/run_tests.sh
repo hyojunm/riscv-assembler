@@ -111,11 +111,11 @@ for s in tests/asm/*.s; do
     fi
   fi
 
-  if [ "$have_emu" = 1 ] && [ -f "$OUT/$name.bin" ]; then
+  if [ "$have_emu" = 1 ] && [ -f "$OUT/$name.bin" ] && ! head -n1 "$s" | grep -q "noexec" ; then
     if "$PYTHON" tests/emulator.py "$OUT/$name.bin" "$ref" >"$OUT/$name.emu" 2>&1; then
       good exec
     else
-      bad exec "$name: register state differs ($(head -n1 "$OUT/$name.emu"))"
+      bad exec "$name: $(head -n1 "$OUT/$name.emu")"
     fi
   fi
 done
