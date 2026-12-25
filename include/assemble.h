@@ -7,7 +7,7 @@ typedef struct program {
   size_t    cap;
 } program_t;
 
-int  assemble(FILE *, program_t *);
 void free_program(program_t *);
+int  assemble(FILE *, program_t *);
 
 #endif

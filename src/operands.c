@@ -69,9 +69,5 @@ int parse_mem(const char *s, long *imm, int *reg) {
   }
 
   // TODO Does `sw a0, 8(a1oof)` fail?
-  if (parse_reg(name, reg)) {
-    return ERR;
-  }
-
-  return OK;
+  return parse_reg(name, reg);
 }

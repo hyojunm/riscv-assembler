@@ -24,47 +24,55 @@ static int push_program(program_t *prog, uint32_t word) {
   return OK;
 }
 
-static int encode(const line_t *line, uint32_t *out) {
-  const instruction_t *d = lookup(line->mnemonic);
-
-  if (!d) {
-    diag_error(line->lineno, "unknown instruction '%s'", line->mnemonic);
-    return ERR;
-  }
-
+static int rtype(const line_t *line, const instruction_t *d, uint32_t *out) {
   if (line->nops != 3) {
-    diag_error(line->lineno, "'%s' expects 3 operands", line->mnemonic);
+    diag_error(line->lineno, "'%s' expects 3 operands, got %d\n", line->mnemonic, line->nops);
     return ERR;
   }
 
   int rd;
+  int rs1;
+  int rs2;
 
   if (parse_reg(line->operands[0], &rd)) {
     diag_error(line->lineno, "bad register '%s'", line->operands[0]);
     return ERR;
   }
 
-  int rs1;
-
   if (parse_reg(line->operands[1], &rs1)) {
     diag_error(line->lineno, "bad register '%s'", line->operands[1]);
     return ERR;
   }
 
-  if (d->fmt == FMT_R) {
-    int rs2;
-
-    if (parse_reg(line->operands[2], &rs2)) {
-      diag_error(line->lineno, "bad register '%s'", line->operands[2]);
-      return ERR;
-    }
-
-    *out = enc_r(d, rd, rs1, rs2);
-
-    return OK;
+  if (parse_reg(line->operands[2], &rs2)) {
+    diag_error(line->lineno, "bad register '%s'", line->operands[2]);
+    return ERR;
   }
 
+  *out = enc_r(d, rd, rs1, rs2);
+
+  return OK;
+}
+
+static int itype(const line_t *line, const instruction_t *d, uint32_t *out) {
+  if (line->nops != 3) {
+    diag_error(line->lineno, "'%s' expects 3 operands, got %d\n", line->mnemonic, line->nops);
+    return ERR;
+  }
+
+  int  rd;
+  int  rs1;
   long imm;
+
+  if (parse_reg(line->operands[0], &rd)) {
+    diag_error(line->lineno, "bad register '%s'", line->operands[0]);
+    return ERR;
+  }
+
+  if (parse_reg(line->operands[1], &rs1)) {
+    diag_error(line->lineno, "bad register '%s'", line->operands[1]);
+    return ERR;
+  }
 
   if (parse_imm(line->operands[2], &imm)) {
     diag_error(line->lineno, "bad immediate '%s'", line->operands[2]);
@@ -78,7 +86,9 @@ static int encode(const line_t *line, uint32_t *out) {
     }
 
     *out = enc_i(d, rd, rs1, (uint32_t)d->funct7 << 5 | (uint32_t)imm);
-  } else {
+  }
+
+  if (d->fmt == FMT_I) {
     if (imm < -2048 || imm > 2047) {
       diag_error(line->lineno, "immediate %ld out of range [-2048,2047]", imm);
       return ERR;
@@ -88,6 +98,66 @@ static int encode(const line_t *line, uint32_t *out) {
   }
 
   return OK;
+}
+
+static int stype(const line_t *line, const instruction_t *d, uint32_t *out) {
+  if (line->nops != 2) {
+    diag_error(line->lineno, "'%s' expects 2 operands, got %d\n", line->mnemonic, line->nops);
+    return ERR;
+  }
+
+  int  rs1;
+  int  rs2;
+  long imm;
+
+  if (parse_reg(line->operands[0], &rs2)) {
+    diag_error(line->lineno, "bad register '%s'", line->operands[0]);
+    return ERR;
+  }
+
+  if (parse_mem(line->operands[1], &imm, &rs1)) {
+    diag_error(line->lineno, "bad memory location '%s'", line->operands[1]);
+    return ERR;
+  }
+
+  if (imm < -2048 || imm > 2047) {
+    diag_error(line->lineno, "immediate %ld out of range [-2048,2047]", imm);
+    return ERR;
+  }
+
+  if (d->fmt == FMT_S) {
+    *out = enc_s(d, rs1, rs2, (uint32_t)imm);
+  }
+
+  if (d->fmt == FMT_LOAD) {
+    *out = enc_i(d, rs1, rs2, (uint32_t)imm);
+  }
+
+  return OK;
+}
+
+static int encode(const line_t *line, uint32_t *out) {
+  const instruction_t *d = lookup(line->mnemonic);
+
+  if (!d) {
+    diag_error(line->lineno, "unknown instruction '%s'", line->mnemonic);
+    return ERR;
+  }
+
+  switch (d->fmt) {
+    case FMT_R:
+      return rtype(line, d, out);
+    case FMT_I:
+    case FMT_SHIFT:
+      return itype(line, d, out);
+    case FMT_S:
+    case FMT_LOAD:
+      return stype(line, d, out);
+    default:
+      diag_error(line->lineno, "unsupported instruction type");
+  }
+
+  return ERR;
 }
 
 int assemble(FILE *infp, program_t *prog) {
@@ -109,6 +179,7 @@ int assemble(FILE *infp, program_t *prog) {
       continue;
     }
 
+    // must have an instruction
     if (!line.mnemonic[0]) {
       continue;
     }

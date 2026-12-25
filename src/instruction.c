@@ -22,8 +22,17 @@ static const instruction_t INSTRS[] = {
   {"slli"  , FMT_SHIFT, 0x13, 0x1, 0x00},
   {"srli"  , FMT_SHIFT, 0x13, 0x5, 0x00},
   {"srai"  , FMT_SHIFT, 0x13, 0x5, 0x20},
+  {"lb"    , FMT_LOAD , 0x03, 0x0, 0   },
+  {"lh"    , FMT_LOAD , 0x03, 0x1, 0   },
+  {"lw"    , FMT_LOAD , 0x03, 0x2, 0   },
+  {"lbu"   , FMT_LOAD , 0x03, 0x4, 0   },
+  {"lhu"   , FMT_LOAD , 0x03, 0x5, 0   },
   {"ecall" , FMT_I    , 0x73, 0  , 0   },
   {"ebreak", FMT_I    , 0x73, 0  , 1   },
+  // S-type
+  {"sb"    , FMT_S    , 0x23, 0x0, 0   },
+  {"sh"    , FMT_S    , 0x23, 0x1, 0   },
+  {"sw"    , FMT_S    , 0x23, 0x2, 0   },
 };
 
 #define NINSTR (sizeof(INSTRS) / sizeof(INSTRS[0]))

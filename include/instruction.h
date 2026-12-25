@@ -2,7 +2,7 @@
 #define INSTR_TABLE_H
 
 typedef enum format {
- FMT_R, FMT_I, FMT_SHIFT
+ FMT_R, FMT_I, FMT_SHIFT, FMT_LOAD, FMT_S
 } format_t;
 
 typedef struct instruction {
