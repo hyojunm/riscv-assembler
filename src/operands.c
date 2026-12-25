@@ -47,3 +47,31 @@ int parse_imm(const char *s, long *out) {
 
   return OK;
 }
+
+int parse_mem(const char *s, long *imm, int *reg) {
+  char *end;
+
+  *imm = strtol(s, &end, 0);
+
+  while (*end && isspace(*end)) {
+    end++;
+  }
+
+  if (!*end || *end != '(') {
+    return ERR;
+  }
+
+  const char *name  = end + 1;
+  const char *close = strchr(name, ')');
+
+  if (!close || close[1] != '\0') {
+    return ERR;
+  }
+
+  // TODO Does `sw a0, 8(a1oof)` fail?
+  if (parse_reg(name, reg)) {
+    return ERR;
+  }
+
+  return OK;
+}

@@ -5,5 +5,6 @@
 
 uint32_t enc_r(const instruction_t *, int, int, int);
 uint32_t enc_i(const instruction_t *, int, int, uint32_t);
+uint32_t enc_s(const instruction_t *, int, int, uint32_t);
 
 #endif

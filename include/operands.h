@@ -6,8 +6,7 @@
 
 int parse_reg(const char *, int *);
 int parse_imm(const char *, long *);
-
-// parse_mem()
+int parse_mem(const char *, long *, int *) {
 // offset(reg)
 
 #endif
