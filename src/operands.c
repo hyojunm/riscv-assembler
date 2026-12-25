@@ -14,7 +14,7 @@ int parse_reg(const char *s, int *out) {
   }
 
   for (int i = 0; i < NREG; i++) {
-    if (!strncmp(s, ABI[i], strlen(ABI[i]))) {
+    if (!strcmp(s, ABI[i])) {
       *out = i;
       return OK;
     }
