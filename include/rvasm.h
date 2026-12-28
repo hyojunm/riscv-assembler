@@ -4,6 +4,7 @@
 #include <ctype.h>
 #include <errno.h>
 #include <stdarg.h>
+#include <stddef.h>
 #include <stdio.h>
 #include <stdint.h>
 #include <stdlib.h>
@@ -15,6 +16,7 @@
 #include "lexer.h"
 #include "instruction.h"
 #include "operands.h"
+#include "symtab.h"
 
 #define LINE_BUF_SIZE (512)
 
