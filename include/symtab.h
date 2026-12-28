@@ -9,7 +9,7 @@ typedef struct symbol {
 
 typedef struct symtab {
   symbol_t *symbols;
-  size_t    count;
+  size_t    size;
   size_t    cap;
 } symtab_t;
 

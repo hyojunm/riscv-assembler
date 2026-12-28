@@ -59,3 +59,7 @@ const instruction_t *lookup(const char *m) {
 
   return NULL;
 }
+
+uint32_t isize(const line_t *line) {
+  return 4;
+}

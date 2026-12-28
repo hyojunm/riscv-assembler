@@ -24,6 +24,29 @@ static int push_program(program_t *prog, uint32_t word) {
   return OK;
 }
 
+static void free_linevec(linevec_t *lv) {
+  free(lv->lines);
+  memset(lv, 0, sizeof(linevec_t));
+}
+
+static int push_linevec(linevec_t *lv, const line_t *ln) {
+  if (lv->size == lv->cap) {
+    size_t  cap = lv->cap ? lv->cap * 2 : 64;
+    line_t *cpy = realloc(lv->lines, cap * sizeof(line_t));
+
+    if (!cpy) {
+      return ERR;
+    }
+
+    lv->lines = cpy;
+    lv->cap   = cap;
+  }
+
+  lv->lines[lv->size++] = *ln;
+
+  return OK;
+}
+
 static int rtype(const line_t *line, const instruction_t *d, uint32_t *out) {
   if (line->nops != 3) {
     diag_error(line->lineno, "'%s' expects 3 operands, got %d\n", line->mnemonic, line->nops);
@@ -136,7 +159,29 @@ static int stype(const line_t *line, const instruction_t *d, uint32_t *out) {
   return OK;
 }
 
-static int encode(const line_t *line, uint32_t *out) {
+static int btype(const line_t *line, const instruction_t *d, uint32_t *out) {
+  if (line->nops != 3) {
+    diag_error(line->lineno, "'%s' expects 3 operands, got %d\n", line->mnemonic, line->nops);
+    return ERR;
+  }
+
+  int rs1;
+  int rs2;
+
+  if (parse_reg(line->operands[1], &rs1)) {
+    diag_error(line->lineno, "bad register '%s'", line->operands[1]);
+    return ERR;
+  }
+
+  if (parse_reg(line->operands[2], &rs2)) {
+    diag_error(line->lineno, "bad register '%s'", line->operands[2]);
+    return ERR;
+  }
+
+  return OK;
+}
+
+static int encode(const line_t *line, uint32_t pc, const symtab_t *sym, uint32_t *out) {
   const instruction_t *d = lookup(line->mnemonic);
 
   if (!d) {
@@ -161,38 +206,63 @@ static int encode(const line_t *line, uint32_t *out) {
 }
 
 int assemble(FILE *infp, program_t *prog) {
-  char buf[LINE_BUF_SIZE];
-  int  lineno = 0;
+  char     buf[LINE_BUF_SIZE];
+  int      lineno = 0;
+  uint32_t pc     = 0;
 
+  symtab_t  sym;
+  linevec_t lv;
+
+  memset(&sym, 0, sizeof(symtab_t));
+  memset(&lv, 0, sizeof(linevec_t));
+
+  // pass 1
   while (fgets(buf, LINE_BUF_SIZE, infp)) {
     lineno++;
 
-    line_t   line;
-    uint32_t word;
+    line_t line;
 
     if (lex_line(buf, lineno, &line)) {
       continue;
     }
 
     if (line.label[0]) {
-      diag_error(lineno, "labels are not supported yet");
-      continue;
+      symtab_define(&sym, line.label, pc, lineno);
     }
 
-    // must have an instruction
     if (!line.mnemonic[0]) {
       continue;
     }
 
-    if (encode(&line, &word)) {
-      continue;
-    }
-
-    if (push_program(prog, word)) {
+    if (push_linevec(&lv, &line)) {
       diag_error(lineno, "out of memory");
       break;
     }
+
+    pc += isize(&line);
   }
+
+  if (diag_count()) {
+    return diag_count();
+  }
+
+  pc = 0;
+
+  // pass 2
+  for (size_t i = 0; i < lv.size; i++) {
+    uint32_t word;
+
+    if (!encode(&lv.lines[i], pc, &sym, &word) &&
+        push_program(prog, word)) {
+      diag_error(lv.lines[i].lineno, "out of memory");
+      break;
+    }
+
+    pc += isize(&lv.lines[i]);
+  }
+
+  free_linevec(&lv);
+  symtab_free(&sym);
 
   return diag_count();
 }
