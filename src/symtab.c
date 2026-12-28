@@ -1,7 +1,7 @@
 #include "rvasm.h"
 
 int symtab_define(symtab_t *t, const char *name, uint32_t addr, int line) {
-  const symbol_t old = symtab_find(t, name);
+  const symbol_t *old = symtab_find(t, name);
 
   if (old) {
     return old->line;

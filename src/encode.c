@@ -26,7 +26,7 @@ uint32_t enc_s(const instruction_t *d, int rs1, int rs2, uint32_t imm12) {
                              d->opcode;
 }
 
-uint32_t enc_b(const instruction *d, int rs1, int rs2, uint32_t imm12) {
+uint32_t enc_b(const instruction_t *d, int rs1, int rs2, uint32_t imm12) {
   return ((imm12 >> 12) & 0x1) << 31 |
          ((imm12 >> 5) & 0x3f) << 25 |
                            rs2 << 20 |
@@ -37,13 +37,13 @@ uint32_t enc_b(const instruction *d, int rs1, int rs2, uint32_t imm12) {
                             d->opcode;
 }
 
-uint32_t enc_u(const instruction *d, int rd, uint32_t imm20) {
+uint32_t enc_u(const instruction_t *d, int rd, uint32_t imm20) {
   return (imm20 & 0xfffff) << 12 |
                         rd << 7  |
                         d->opcode;
 }
 
-uint32_t enc_j(const instruction *d, int rd, uint32_t imm20) {
+uint32_t enc_j(const instruction_t *d, int rd, uint32_t imm20) {
   return  ((imm20 >> 20) & 0x1) << 31 |
          ((imm20 >> 1) & 0x3ff) << 21 |
           ((imm20 >> 11) & 0x1) << 20 |
