@@ -4,9 +4,15 @@
 #define TOKEN_SIZE  (64)
 #define MAX_OPS     (3)
 
-#define TOO_LONG    (-1)
-#define END_OF_LINE (0)
-#define GOOD_TOKEN  (1)
+typedef enum token_type {
+  TOK_WORD, TOK_COMMA, TOK_LPAREN, TOK_RPAREN, TOK_EOL, TOK_INVALID
+} token_type_t;
+
+typedef struct token {
+  token_type_t type;
+  char         buf[TOKEN_SIZE];
+  size_t       len;
+} token_t;
 
 typedef struct line {
   int  lineno;
